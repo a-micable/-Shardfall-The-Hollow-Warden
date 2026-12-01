@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shardfall: The Hollow Warden</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a sunset sky-island adventure that turns grave when the Warden wakes.
+   IDEA: a handheld console game cartridge: bright toy-like world, solemn Souls-style banners.
+   PICTURE: the live 3D world fills the screen; menus float over it like printed cards.
+   COLOUR and TYPE: dusk peach and sky blue world; ink-violet panels; gold #ffcf5a accent. Cinzel for ceremony, Chakra Petch for numbers.
+   LAYOUT: HUD hugs corners, boss bar bottom centre, banners mid-screen; menus centred, one column. */
+:root{--ink:#f6efe2;--gold:#ffcf5a;--panel:rgba(20,14,32,.86);--line:rgba(255,207,90,.35);--hurt:0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1426;color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ov{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#flash{position:fixed;inset:0;pointer-events:none}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}
+body.playing #hud{opacity:1}
+#hud::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(170,10,20,calc(var(--hurt)*1)) 100%)}
+.tl{position:absolute;left:clamp(14px,2.4vw,32px);top:clamp(14px,2.4vw,28px);display:grid;gap:7px}
+.bar{height:12px;background:rgba(10,6,16,.7);border:1px solid rgba(255,255,255,.18);position:relative;max-width:46vw;transition:width .3s}
+.bar i{position:absolute;inset:1px auto 1px 1px;display:block;transition:width .08s}
+#hpBar{height:14px}
+#hpChip{background:#f2e6c8;opacity:.85}
+#hpFill{background:linear-gradient(#e2574c,#a8231f)}
+#staFill{background:linear-gradient(#7fd28a,#3f8f53)}
+#staFill.low{background:#6a6a6a}
+.row{display:flex;align-items:center;gap:12px;margin-top:3px}
+.pips{display:flex;gap:6px}
+.pip{width:18px;height:18px;transform:rotate(45deg);border:1.5px solid var(--gold);background:linear-gradient(to top,var(--gold) calc(var(--fill,0)*100%),rgba(10,6,16,.6) calc(var(--fill,0)*100%));box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.pip.full{box-shadow:0 0 12px #ffb340}
+.chip{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.flask{width:14px;height:20px;border-radius:3px 3px 7px 7px;background:linear-gradient(#6ff0a8,#1f8f5a);border:1.5px solid #e9ffe9}
+#spellIcon{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--gold);display:grid;place-items:center;font-size:11px;background:radial-gradient(#ffd36f,#a06a10)}
+#spellIcon.cd{background:rgba(10,6,16,.7);color:#ccc}
+.tr{position:absolute;right:clamp(14px,2.4vw,32px);top:clamp(14px,2.4vw,28px);display:grid;gap:6px;justify-items:end}
+.tr .chip{font-size:18px}
+.coin{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff2b0,#ffb300 60%,#c07800);box-shadow:0 0 8px #ffb30080}
+.gem{width:12px;height:18px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(#cff8ff,#4fd8ff)}
+.botI{width:16px;height:16px;border-radius:50%;background:#f4f6ff;position:relative}
+.botI::after{content:"";position:absolute;left:3px;right:3px;top:5px;height:6px;border-radius:3px;background:#1a2036}
+.bump{animation:bump .25s}
+@keyframes bump{50%{transform:scale(1.25)}}
+#lvlTag{font-size:12px;opacity:.8;letter-spacing:.04em}
+#boss{position:absolute;left:50%;bottom:clamp(40px,8vh,90px);transform:translateX(-50%);width:min(760px,80vw);opacity:0;transition:opacity .6s}
+#boss.on{opacity:1}
+#bossName{font:700 clamp(15px,2vw,20px)/1.2 Cinzel,serif;letter-spacing:.06em;margin-bottom:6px;text-shadow:0 2px 6px #000}
+#boss .bar{height:10px;width:100%;max-width:none;border-color:rgba(255,207,90,.4)}
+#bossChip{background:#f2e6c8;opacity:.8}
+#bossFill{background:linear-gradient(#b8323a,#6a1018)}
+#boss.p2 #bossFill{background:linear-gradient(#ff7a2a,#a02a08)}
+#prompt{position:absolute;left:50%;bottom:clamp(110px,18vh,190px);transform:translateX(-50%);max-width:min(640px,88vw);text-align:center;padding:10px 18px;background:var(--panel);border:1px solid var(--line);font-size:15px;opacity:0;transition:opacity .2s}
+#prompt.on{opacity:1}
+#banner{position:absolute;left:50%;top:22%;transform:translate(-50%,-10px);font:700 clamp(17px,2.4vw,24px)/1.2 Cinzel,serif;letter-spacing:.05em;text-shadow:0 2px 10px #000,0 0 2px #000;opacity:0;transition:all .35s;text-align:center;white-space:nowrap}
+#banner.on{opacity:1;transform:translate(-50%,0)}
+#timer{position:absolute;left:50%;top:clamp(14px,3vh,30px);transform:translateX(-50%);font:700 34px/1 "Chakra Petch";color:#9ff0ff;text-shadow:0 2px 0 #000;opacity:0}
+#timer.on{opacity:1}#timer.warn{color:#ff8a6a}
+#big{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .8s;padding:22px 0;background:linear-gradient(90deg,transparent,rgba(8,4,12,.78) 20%,rgba(8,4,12,.78) 80%,transparent)}
+#big.on{opacity:1}
+#bigT{font:900 clamp(34px,7vw,78px)/1 Cinzel,serif;letter-spacing:.12em;color:var(--gold);text-shadow:0 0 30px rgba(255,180,60,.5)}
+#big.red #bigT{color:#c8262a;text-shadow:0 0 30px rgba(200,20,20,.5)}
+#big.on #bigT{animation:widen 3s ease-out}
+@keyframes widen{from{letter-spacing:.02em;opacity:.2}to{letter-spacing:.12em;opacity:1}}
+#bigS{font:500 clamp(14px,1.8vw,18px)/1.4 Cinzel,serif;letter-spacing:.08em;margin-top:10px;opacity:.9}
+/* panels */
+.panel{position:fixed;inset:0;display:none;place-items:center;padding:16px;background:radial-gradient(ellipse at center,rgba(20,12,30,.25),rgba(14,8,22,.82));overflow:auto}
+.panel.on{display:grid}
+.card{width:min(720px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--panel);border:1px solid var(--line);padding:clamp(20px,4vw,40px);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.title{font:900 clamp(44px,9vw,92px)/.95 Cinzel,serif;letter-spacing:.06em;margin:0;color:var(--gold);text-wrap:balance;text-shadow:0 4px 30px rgba(255,170,60,.35)}
+.sub{font:700 clamp(16px,2.4vw,22px)/1.2 Cinzel,serif;letter-spacing:.14em;margin:8px 0 18px;opacity:.9}
+.lede{margin:0 0 20px;max-width:60ch;opacity:.92}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:6px 22px;margin:0 0 24px;font-size:14px}
+.keys div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(255,255,255,.08);padding:4px 0}
+.keys b{color:var(--gold);font-weight:600;white-space:nowrap}
+button{font:700 17px "Chakra Petch",sans-serif;color:#1a1426;background:var(--gold);border:0;padding:13px 28px;min-height:48px;cursor:pointer;letter-spacing:.04em;box-shadow:0 4px 0 #a8781c}
+button:hover{filter:brightness(1.08)}button:active{transform:translateY(2px);box-shadow:0 2px 0 #a8781c}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btns{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.note{font-size:13px;opacity:.7;margin-top:16px}
+.inspo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:0 0 22px}
+.inspo div{border:1px solid rgba(255,255,255,.1);padding:10px 12px;font-size:13px;line-height:1.35}
+.inspo b{display:block;color:var(--gold);font-size:12px;letter-spacing:.06em;margin-bottom:3px}
+h2{font:700 clamp(24px,4vw,34px)/1.1 Cinzel,serif;margin:0 0 6px;color:var(--gold)}
+#lvlOpts{display:grid;gap:10px;margin:16px 0}
+.opt{display:flex;justify-content:space-between;align-items:center;text-align:left;background:rgba(255,255,255,.05);color:var(--ink);border:1px solid var(--line);box-shadow:none;font-weight:500}
+.opt b{color:var(--gold)}.opt:disabled{opacity:.4;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 24px}
+.stats div{border:1px solid rgba(255,255,255,.1);padding:12px;text-align:center}
+.stats b{display:block;font-size:26px;color:var(--gold)}
+.stats span{font-size:12px;opacity:.75}
+@media(max-width:600px){.tl{transform:scale(.85);transform-origin:0 0}.tr{transform:scale(.85);transform-origin:100% 0}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#titlePanel{place-items:center start;padding-left:clamp(16px,5vw,72px);background:linear-gradient(90deg,rgba(14,8,22,.85),rgba(14,8,22,.35) 60%,transparent)}
+#titlePanel .card{width:min(560px,100%);background:rgba(20,14,32,.72);backdrop-filter:blur(3px)}
+#titlePanel .lede{font-size:15px;margin-bottom:16px}
+#titlePanel .keys{font-size:13px;gap:2px 18px;margin-bottom:18px}
+#titlePanel .keys div{padding:2px 0}
+#titlePanel .inspo{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
+#titlePanel .inspo div{padding:8px 10px;font-size:12px}
+@media(max-height:780px){#titlePanel .inspo{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="ov"></canvas>
+<div id="flash"></div>
+<div id="hud">
+  <div class="tl">
+    <div class="bar" id="hpBar"><i id="hpChip"></i><i id="hpFill"></i></div>
+    <div class="bar" id="staBar"><i id="staFill"></i></div>
+    <div class="row">
+      <div class="pips" title="Focus"><span class="pip"></span><span class="pip"></span><span class="pip"></span></div>
+      <div class="chip"><span class="flask"></span><span id="flaskN">3</span></div>
+      <div class="chip"><span id="spellIcon"><span id="spellCd"></span></span></div>
+      <span id="lvlTag">LV <span id="lvlN">1</span></span>
+    </div>
+  </div>
+  <div class="tr">
+    <div class="chip"><span class="coin"></span><span id="coinN">0</span></div>
+    <div class="chip"><span class="gem"></span><span id="shardN">0/4</span></div>
+    <div class="chip"><span class="botI"></span><span id="botN">0/6</span></div>
+  </div>
+  <div id="timer"></div>
+  <div id="banner"></div>
+  <div id="prompt"></div>
+  <div id="boss"><div id="bossName">The Hollow Warden</div><div class="bar"><i id="bossChip"></i><i id="bossFill"></i></div></div>
+</div>
+<div id="big"><div id="bigT"></div><div id="bigS"></div></div>
+
+<section class="panel" id="titlePanel">
+  <div class="card">
+    <h1 class="title">Shardfall</h1>
+    <div class="sub">The Hollow Warden</div>
+    <p class="lede">You are Kip, a small brass-hearted automaton with a staff and jet boots. Explore the Shattered Isles, recover the sky-shards, rescue the lost bots, then climb to the arena where the Warden sleeps.</p>
+    <div class="btns" style="margin-bottom:18px"><button id="playBtn">Begin</button><span class="note">Gamepad supported. Headphones recommended.</span></div>
+    <div class="inspo">
+      <div><b>SOULS COMBAT</b>Stamina, i-frame rolls, lock-on, posture breaks, shrines, dropped coins</div>
+      <div><b>FOCUS &amp; SPELLS</b>Charge heavy blows with Focus, perfect dodges, deflects, Immobilize</div>
+      <div><b>PLATFORMING</b>Triple jump, long jump, ground pound, disc boost</div>
+      <div><b>JOY</b>Jet-boot hover, rescue bots, bounce pads, sky race</div>
+    </div>
+    <div class="keys">
+      <div><span>Move · Camera</span><b>WASD · Mouse</b></div>
+      <div><span>Jump / hold to hover</span><b>Space</b></div>
+      <div><span>Light combo · air spin</span><b>Left click</b></div>
+      <div><span>Charged heavy (spends Focus)</span><b>Hold right click</b></div>
+      <div><span>Dodge roll · sprint</span><b>Shift tap · hold</b></div>
+      <div><span>Long jump · ground pound</span><b>C + Space · C midair</b></div>
+      <div><span>Lock-on</span><b>Q / middle click</b></div>
+      <div><span>Throw disc · rest at shrine</span><b>E</b></div>
+      <div><span>Flask · Immobilize</span><b>R · F</b></div>
+      <div><span>Mute · quality · pause</span><b>M · O · Esc</b></div>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="pausePanel">
+  <div class="card">
+    <h2>Paused</h2>
+    <p class="lede">Rest at a shrine to heal and level up. Coins are dropped when you fall; reach them again to recover them.</p>
+    <div class="keys">
+      <div><span>Light combo · heavy</span><b>LMB · hold RMB</b></div>
+      <div><span>Dodge · sprint</span><b>Shift tap · hold</b></div>
+      <div><span>Jump · hover · triple jump</span><b>Space (chain)</b></div>
+      <div><span>Long jump · ground pound</span><b>C + Space · C air</b></div>
+      <div><span>Lock-on · disc · flask · spell</span><b>Q · E · R · F</b></div>
+      <div><span>Perfect dodge</span><b>Roll just before a hit</b></div>
+      <div><span>Deflect projectiles</span><b>Swing as they arrive</b></div>
+      <div><span>Disc boost</span><b>Jump onto it midair</b></div>
+    </div>
+    <div class="btns"><button id="resumeBtn">Resume</button><button class="ghost" id="qBtn">Quality: <span id="qLabel">High</span></button></div>
+  </div>
+</section>
+
+<section class="panel" id="shrinePanel">
+  <div class="card">
+    <h2 id="shrineName">Shrine</h2>
+    <p class="lede">You rest. Health and flasks restored, return point set. Foes of the isles have risen again.</p>
+    <p>Level <b id="shrineLvl">1</b> · Coins <b id="shrineCoins">0</b> · Next level costs <b id="shrineCost">25</b></p>
+    <div id="lvlOpts"></div>
+    <p class="note" id="statLine"></p>
+    <div class="btns"><button id="leaveShrine">Leave shrine</button></div>
+  </div>
+</section>
+
+<section class="panel" id="victoryPanel">
+  <div class="card">
+    <h2>Warden Silenced</h2>
+    <p class="lede">The Shattered Isles are quiet again. You can keep exploring to find every Shard and bot.</p>
+    <div class="stats">
+      <div><b id="vTime">0:00</b><span>Time</span></div>
+      <div><b id="vDeaths">0</b><span>Falls</span></div>
+      <div><b id="vLvl">1</b><span>Level</span></div>
+      <div><b id="vShards">0/4</b><span>Shards</span></div>
+      <div><b id="vBots">0/6</b><span>Bots rescued</span></div>
+      <div><b id="vKills">0</b><span>Foes felled</span></div>
+    </div>
+    <div class="btns"><button id="continueBtn">Keep exploring</button></div>
+  </div>
+</section>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

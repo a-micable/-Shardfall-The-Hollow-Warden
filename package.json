@@ -1,0 +1,15 @@
+{
+  "name": "shardfall-the-hollow-warden",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A 3D action-platformer in Three.js: Souls-style combat meets joyful platforming.",
+  "scripts": {
+    "build": "python3 build.py"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

@@ -1,0 +1,10 @@
+import subprocess, sys, os
+os.makedirs('dist', exist_ok=True)
+r = subprocess.run(['npx','esbuild','src/main.js','--bundle','--minify','--format=iife','--target=es2020','--outfile=dist/bundle.js','--log-level=warning'], capture_output=True, text=True)
+print(r.stdout, r.stderr)
+if r.returncode: sys.exit(1)
+js = open('dist/bundle.js').read().replace('</script', '<\\/script')
+t = open('template.html').read()
+a, b = t.split('/*BUNDLE*/')
+open('index.html','w').write(a + js + b)
+import os; print('size', os.path.getsize('index.html')//1024, 'KB')
